@@ -15,7 +15,8 @@ This class holds an enumeration of all command words known to the game. It is us
 class CommandWords:
 
     '''a constant array that holds all valid command words'''
-    validCommands = ["go", "quit", "help", "pickup", "drop"]
+    #ADDED: the new command words to the lsit
+    validCommands = ["go", "quit", "help", "pickup", "drop", "inventory", "roominfo"]
 
     '''Constructor - initialise the command words.'''
     def __init__(self):

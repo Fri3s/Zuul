@@ -19,37 +19,71 @@ This main class creates and initialises all the others: it creates all rooms, cr
 '''
 
 class Game:
-    parser = Parser()
-    currentRoom = None
+    
         
     '''Create the game and initialise its internal map.'''
     def __init__(self):
+        self.parser = Parser() #CHANGED: MOVED THESE THINGS INTO INIT
+        self.currentRoom = None
+        self.inventory=[]
         self.createRooms()
 
     '''Create all the rooms and link their exits together.'''
     def createRooms(self):
-        # create the rooms
-        outside = Room("outside the main entrance of the university", ["burgers", "fries"])
-        theatre = Room("in a lecture theatre")
-        coffee = Room("in the campus coffee house")
-        lab = Room("in a computing lab")
-        office = Room("in the computing admin office")
+        # ADDED AND CHANGED: CUSTOM ROOMS BELOW:
+        entrance = Room("in the entrance room. Nothing to see here.")
+        craftingHub = Room("in the base's crafting room. We just upgraded to an autocrafter!")
+        dogHouse = Room("in the dog house. There are approximately 55 dogs in this room.", ["nametag"])
+        spiderSpawner = Room("in a spider spawner dungeon. This room is a great source of xp.", ["fermented_spider_eye"])
+        redstoneLab = Room("in the base's redstone lab. Did you know you can build redstone comptuers in Minecraft?", ["comparator"])
+        forge = Room("in the forge. Our blacksmith creates the best armor and weapopns.", ["netherite_chestplate"])
+        zombieSpawner = Room("in a zombie spawner dungeon. How many more spawners are there?")
+        bedroom = Room("in the bedroom. This room is for sleeping.")
+        brewingRoom = Room("in the brewing room. Would you like a potion of the turtle master?", ["invisibility_potion"])
+        enchantingRoom = Room("in the enchanting room. We have a level 30 enchantment table!")
+        library = Room("in the library. Sssh, don't tell them the books are painted onto the shelves.", ["enchanted_book"])
+        lootRoom = Room("in the loot room. Don't steal anything!", ["enchanted_golden_apple"])
+        endPortal = Room("in the End portal room. We've already slayed the dragon.", ["elytra", "dragon_egg"])
+        netherPortal = Room("in the Nether portal room. You'll find yourself in a nether fortress if you go through")
+        trialChamber = Room("in a trial chamber. Complete the trial and obtain a heavy core to craft the strongest weapon in Minecraft!", ["mace"])
+        self.storageRoom = Room("in the storage room. Items are safe here ... for now.")
+        #storage room is isntance variable because need to access its variables for win condition
         
-        # initialise room exits
-        outside.setExit("east", theatre)
-        outside.setExit("south", lab)
-        outside.setExit("west", coffee)
+        # ADDED AND CHANGED: CUSTOM ROOM EXITS BELOW:
+        entrance.setExit("north", craftingHub)
+        craftingHub.setExit("west", dogHouse)
+        craftingHub.setExit("north", spiderSpawner)
+        craftingHub.setExit("east", redstoneLab)
+        craftingHub.setExit("south", entrance)
+        redstoneLab.setExit("east", forge)
+        redstoneLab.setExit("west", craftingHub)
+        dogHouse.setExit("east", craftingHub)
+        forge.setExit("south", zombieSpawner)
+        forge.setExit("north", bedroom)
+        zombieSpawner.setExit("west", self.storageRoom)
+        zombieSpawner.setExit("north", forge)
+        self.storageRoom.setExit("east", zombieSpawner)
+        bedroom.setExit("west", brewingRoom)
+        bedroom.setExit("south", forge)
+        brewingRoom.setExit("north", enchantingRoom)
+        brewingRoom.setExit("east", bedroom)
+        enchantingRoom.setExit("east", library)
+        enchantingRoom.setExit("west", lootRoom)
+        enchantingRoom.setExit("south", brewingRoom)
+        library.setExit("west", enchantingRoom)
+        lootRoom.setExit("east", enchantingRoom)
+        lootRoom.setExit("west", endPortal)
+        endPortal.setExit("east", lootRoom)
+        endPortal.setExit("south", netherPortal)
+        netherPortal.setExit("north", endPortal)
+        netherPortal.setExit("east", spiderSpawner)
+        netherPortal.setExit("south", trialChamber)
+        trialChamber.setExit("north", netherPortal)
+        spiderSpawner.setExit("south", craftingHub)
+        spiderSpawner.setExit("west", netherPortal)
 
-        theatre.setExit("west", outside)
 
-        coffee.setExit("east", outside)
-
-        lab.setExit("north", outside)
-        lab.setExit("east", office)
-
-        office.setExit("west", lab)
-
-        self.currentRoom = outside    # start game outside
+        self.currentRoom = entrance    # start game in entrance
     
 
     '''Main play routine.  Loops until end of play.'''
@@ -62,14 +96,15 @@ class Game:
         finished = False
         while (not finished):
             command = self.parser.getCommand()
-            finished = self.processCommand(command)
+            #ADDED: CHECK FOR WIN CONDITION:
+            finished = self.processCommand(command) or self.checkWin()
         print("Thank you for playing.  Good bye.")
 
     '''Print out the opening message for the player.'''
     def printWelcome(self):
         print()
-        print("Welcome to Adventure!")
-        print("Adventure is a new, incredibly boring adventure game.")
+        print("Welcome to Minecraft Themed Zuul!") #CHANGED: INITIAL WELCOME TEXT AND INSTRUCTIONS
+        print("GOAL: Find all 10 items throughout the map and store them safely in the storage room.")
         print("Type 'help' if you need help.")
         print();
         print(self.currentRoom.getLongDescription())
@@ -89,13 +124,18 @@ class Game:
             self.goRoom(command)
         elif (commandWord == "quit"):
             wantToQuit = self.quitGame(command)
+        elif (commandWord == "roominfo"): #ADDED: roominfo command
+            self.showRoomInfo()
 
-        #ADDED: Pickup and Drop items capability
+        #ADDED: Pickup and Drop items capability as well as inventory command
         elif (commandWord == "pickup"):
-            self.currentRoom.pickupItem(command.getSecondWord())
+            self.currentRoom.pickupItem(command.getSecondWord(), self.inventory)
         elif (commandWord == "drop"):
-            self.currentRoom.dropItem(command.getSecondWord())
+            self.currentRoom.dropItem(command.getSecondWord(), self.inventory)
+        elif (commandWord == "inventory"):
+            print("Your Inventory Contains: " + ", ".join(self.inventory))
         return wantToQuit
+
 
     # implementations of user commands:
 
@@ -106,6 +146,9 @@ class Game:
         print()
         print("Your command words are:")
         self.parser.showCommands()
+
+    def showRoomInfo(self):
+        print(self.currentRoom.getLongDescription())
 
     '''Try to go to one direction. If there is an exit, enter the new room, otherwise print an error message.'''
     def goRoom(self, command):
@@ -126,6 +169,14 @@ class Game:
             print("There is no door!")
             self.currentRoom = holdCurrentRoom
 
+
+    def checkWin(self): #ADDED: function to check for win condition
+        if len(self.storageRoom.itemsList) == 10: #if picked up all of 2 items
+            print("You have safely stored all the items! You Win!")
+            return True
+        else:
+            return False
+    
     '''"Quit" was entered. Check the rest of the command to see whether we really quit the game. Return true, if this command quits the game, false otherwise.'''
     def quitGame(self, command):
         if (command.hasSecondWord()):

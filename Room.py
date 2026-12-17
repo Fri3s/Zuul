@@ -16,25 +16,36 @@ A "Room" represents one location in the scenery of the game.  It is connected to
 class Room:
 
     '''Create a room described "description". Initially, it has no exits. "description" is something like "in a kitchen" or "in an open court yard".'''
-    def __init__(self, description, items=["None"]):
+    def __init__(self, description, items=[]):
         self.itemsList = items #ADDED: list to add or remove items from the room
         self.itemsString = ", ".join(items) #ADDED: tells player what items are in this room
-        self.itemsString = "Items in this room include: " + self.itemsString
+        self.itemsString = "Items in room: " + self.itemsString
 
         self.description = description
         self.exits = {}  # stores exits of this room.
 
-    def pickupItem(self, item):
+    
+    def pickupItem(self, item, inventory): #ADDED: function to manage picking up items
         if item == "None" or item not in self.itemsList:
             print(f"You cannot pickup the item {item}")
             return 0
         print("Picked up: " + item)
+        self.itemsList.remove(item)
+        self.itemsString = ", ".join(self.itemsList) #ADDED: tells player what items are in this room
+        self.itemsString = "Items in room: " + self.itemsString
 
-    def dropItem(self, item):
+        inventory.append(item)
+
+    def dropItem(self, item, inventory): #ADDED: Functino to manage dropping items
         if item == "None" or item == None:
             print(f"You cannot drop the item {item}")
             return 0
         print("Dropped: " + item)
+        self.itemsList.append(item)
+        self.itemsString = ", ".join(self.itemsList) #ADDED: tells player what items are in this room
+        self.itemsString = "Items in room: " + self.itemsString
+
+        inventory.remove(item)
     
     '''Define an exit from this room.'''
     def setExit(self, direction, neighbor):
